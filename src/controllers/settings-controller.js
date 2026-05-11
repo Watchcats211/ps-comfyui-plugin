@@ -31,7 +31,7 @@ const {
   getSavedApiKeyUsecase,
   saveSettingsUsecase
 } = require("../application/usecases/manage-settings");
-const { parseRunninghubAppUsecase } = require("../application/usecases/parse-runninghub-app");
+const { parseWorkflowUsecase } = require("../application/usecases/parse-workflow");
 const {
   listSavedAppsUsecase,
   findSavedAppByIdUsecase,
@@ -74,7 +74,7 @@ try {
   localFileSystem = null;
 }
 
-const PARSE_DEBUG_STORAGE_KEY = "rh_last_parse_debug";
+const PARSE_DEBUG_STORAGE_KEY = "comfyui_last_parse_debug";
 const LARGE_PROMPT_WARNING_CHARS = textInputPolicy.LARGE_PROMPT_WARNING_CHARS;
 const TEXT_INPUT_HARD_MAX_CHARS = textInputPolicy.TEXT_INPUT_HARD_MAX_CHARS;
 const TEMPLATE_EXPORT_FILENAME_PREFIX = "pixelrunner_prompt_templates";
@@ -184,7 +184,7 @@ function getSettingsSubcontrollersRegistry() {
       parseDeps: {
         normalizeAppId,
         getSavedApiKeyUsecase,
-        parseRunninghubAppUsecase,
+        parseWorkflowUsecase,
         saveParsedAppUsecase,
         buildParseSuccessViewModel,
         buildParseFailureViewModel,
@@ -236,6 +236,14 @@ function resolveSettingsGateway(options = {}) {
 function initSettingsController(options = {}) {
   settingsGateway = resolveSettingsGateway(options);
   settingsSubcontrollersRegistry = null;
+
+  // Try to inject store into comfyui
+  try {
+    var comfyuiModule = require("../services/comfyui");
+    if (comfyuiModule && typeof comfyuiModule.setStore === "function") {
+      comfyuiModule.setStore(settingsGateway);
+    }
+  } catch (_) {}
 
   getSettingsSubcontrollersRegistry().getSettingsInitController().initialize();
 

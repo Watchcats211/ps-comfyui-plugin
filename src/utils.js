@@ -18,7 +18,7 @@ function normalizeAppId(rawValue) {
   const value = String(rawValue || "").trim();
   if (!value) return "";
 
-  if (!/[/?#]/.test(value) && !value.includes("runninghub.cn")) return value;
+  if (!/[/?#]/.test(value) && !value.includes("comfyui") && !/^\d+$/.test(value)) return value;
 
   let decoded = value;
   try {

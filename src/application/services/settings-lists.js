@@ -25,7 +25,7 @@ function buildSavedAppsListViewModel(apps) {
   if (items.length === 0) {
     return {
       empty: true,
-      emptyText: "暂无已保存应用",
+      emptyText: "暂无已保存工作流",
       items: []
     };
   }
@@ -44,7 +44,7 @@ function buildSavedAppsListViewModel(apps) {
       const rawId = String((app && app.id) || "");
       return {
         id: rawId,
-        name: String((app && app.name) || "未命名应用"),
+        name: String((app && app.name) || "未命名工作流"),
         appId: String((app && app.appId) || "-"),
         recordId: String(meta.id || ""),
         editDisabled: !rawId,

@@ -28,7 +28,7 @@ function buildRunButtonViewModel({ currentApp, runButtonPhase, runButtonPhaseEnu
   return {
     busy: false,
     disabled: false,
-    text: `运行新任务: ${currentApp.name || "未命名应用"}`
+    text: `运行新任务: ${currentApp.name || "未命名工作流"}`
   };
 }
 

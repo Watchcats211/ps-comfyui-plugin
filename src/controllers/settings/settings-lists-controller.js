@@ -72,13 +72,13 @@
       : () => {};
 
   function renderSavedAppsList() {
-    if (!dom.savedAppsList) return;
+    if (!dom.savedWorkflowsList) return;
     const viewModel = buildSavedAppsListViewModel(
       listSavedAppsUsecase({
         store: getStore()
       })
     );
-    dom.savedAppsList.innerHTML = renderSavedAppsListHtml(viewModel, {
+    dom.savedWorkflowsList.innerHTML = renderSavedAppsListHtml(viewModel, {
       escapeHtml,
       encodeDataId
     });
@@ -99,7 +99,7 @@
 
   function onSavedAppsListClick(event) {
     const action = resolveSavedAppsListAction(event, {
-      container: dom.savedAppsList,
+      container: dom.savedWorkflowsList,
       findClosestByClass,
       decodeDataId
     });

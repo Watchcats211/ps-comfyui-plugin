@@ -20,7 +20,7 @@ function createWorkspaceStartupControllerOptions(options = {}) {
   const resetWorkspaceInputs = asCallable(options.resetWorkspaceInputs);
   const getWorkspaceEventDelegates =
     typeof options.getWorkspaceEventDelegates === "function" ? options.getWorkspaceEventDelegates : () => ({});
-  const updateAccountStatus = asCallable(options.updateAccountStatus);
+  const checkServerStatus = asCallable(options.checkServerStatus);
   const syncWorkspaceApps = asCallable(options.syncWorkspaceApps);
   const updateRunButtonUI = asCallable(options.updateRunButtonUI);
   const updateTaskStatusSummary = asCallable(options.updateTaskStatusSummary);
@@ -44,7 +44,7 @@ function createWorkspaceStartupControllerOptions(options = {}) {
         getWorkspaceEventDelegates() || {}
       );
     },
-    updateAccountStatus,
+    checkServerStatus,
     syncWorkspaceApps,
     updateRunButtonUI,
     updateTaskStatusSummary
@@ -58,7 +58,7 @@ function createWorkspaceStartupController(options = {}) {
   const syncPasteStrategySelect = asCallable(options.syncPasteStrategySelect);
   const resetWorkspaceInputs = asCallable(options.resetWorkspaceInputs);
   const bindWorkspaceEvents = asCallable(options.bindWorkspaceEvents);
-  const updateAccountStatus = asCallable(options.updateAccountStatus);
+  const checkServerStatus = asCallable(options.checkServerStatus);
   const syncWorkspaceApps = asCallable(options.syncWorkspaceApps);
   const updateRunButtonUI = asCallable(options.updateRunButtonUI);
   const updateTaskStatusSummary = asCallable(options.updateTaskStatusSummary);
@@ -70,7 +70,7 @@ function createWorkspaceStartupController(options = {}) {
     syncPasteStrategySelect();
     resetWorkspaceInputs();
     bindWorkspaceEvents();
-    updateAccountStatus();
+    checkServerStatus();
     syncWorkspaceApps({ forceRerender: true });
     updateRunButtonUI();
     updateTaskStatusSummary();

@@ -27,7 +27,7 @@ function buildTemplateLengthHintViewModel(options = {}) {
 
   if (isLarge) {
     return {
-      text: `${baseMessage} 建议控制在 4000 字符内，避免 RunningHub 侧拒绝。`,
+      text: `${baseMessage} 建议控制在 4000 字符内，避免服务端拒绝。`,
       color: "#ffb74d",
       isLarge: true
     };

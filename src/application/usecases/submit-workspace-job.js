@@ -72,7 +72,7 @@ function submitWorkspaceJobUsecase(options = {}) {
 
   const job = {
     jobId: `J${createdAt}-${nextJobSeq}`,
-    appName: String((currentApp && currentApp.name) || "未命名应用"),
+    appName: String((currentApp && currentApp.name) || "未命名工作流"),
     apiKey,
     appItem,
     inputValues,

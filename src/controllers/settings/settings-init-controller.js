@@ -14,7 +14,7 @@ const SETTINGS_DOM_IDS = [
   "appNameInput",
   "btnParseApp",
   "parseResultContainer",
-  "savedAppsList",
+  "savedWorkflowsList",
   "templateTitleInput",
   "templateContentInput",
   "btnSaveTemplate",
@@ -72,7 +72,7 @@ function createSettingsInitController(options = {}) {
     rebindEvent(dom.templateTitleInput, "input", handlers.onUpdateTemplateLengthHint);
     rebindEvent(dom.templateContentInput, "input", handlers.onUpdateTemplateLengthHint);
     rebindEvent(dom.templateContentInput, "paste", handlers.onTemplateContentPaste);
-    rebindEvent(dom.savedAppsList, "click", handlers.onSavedAppsListClick);
+    rebindEvent(dom.savedWorkflowsList, "click", handlers.onSavedAppsListClick);
     rebindEvent(dom.savedTemplatesList, "click", handlers.onSavedTemplatesListClick);
     rebindEvent(documentRef, appEvents.APPS_CHANGED, handlers.onAppsChanged);
     rebindEvent(documentRef, appEvents.TEMPLATES_CHANGED, handlers.onTemplatesChanged);

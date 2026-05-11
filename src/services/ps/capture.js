@@ -313,6 +313,196 @@ async function captureSelection(options = {}) {
   }
 }
 
+/**
+ * Capture only the currently selected layer (ignoring other layers).
+ * Exports the layer as PNG with transparency preserved.
+ * Returns the image, the layer's original bounds (for placement), and captureContext.
+ */
+async function captureLayer(options) {
+  if (options === undefined) options = {};
+  var log = typeof options.log === "function" ? options.log : function () {};
+  var exportOptions = normalizeExportOptions(options.exportOptions || {});
+
+  try {
+    var doc = app.activeDocument;
+    if (!doc) {
+      log("Capture failed: no active Photoshop document.", "error");
+      return null;
+    }
+
+    var layer = doc.activeLayer;
+    if (!layer) {
+      log("Capture failed: no active layer.", "error");
+      return null;
+    }
+
+    var layerBounds = null;
+    var layerName = "";
+    try {
+      layerBounds = layer.bounds;
+      layerName = String(layer.name || "");
+    } catch (_) {
+      log("Capture failed: cannot read layer bounds.", "error");
+      return null;
+    }
+
+    var parsedBounds = parseRawBounds(layerBounds);
+    if (!parsedBounds) {
+      log("Capture failed: invalid layer bounds.", "error");
+      return null;
+    }
+
+    var capturedResult = null;
+    var layerSelectionBounds = null;
+    var originalSelectionBounds = null;
+    try {
+      originalSelectionBounds = doc.selection && doc.selection.bounds;
+    } catch (_) {}
+
+    await core.executeAsModal(async function () {
+      // Save visibility states of all layers
+      var visibilitySnapshot = [];
+      try {
+        var allLayers = doc.layers;
+        if (allLayers && typeof allLayers.length === "number") {
+          for (var li = 0; li < allLayers.length; li++) {
+            var l = allLayers[li];
+            visibilitySnapshot.push({
+              layer: l,
+              visible: l.visible
+            });
+          }
+        }
+      } catch (_) {}
+
+      try {
+        // Duplicate the entire document first, then isolate to the selected layer
+        var tempDoc = null;
+        try {
+          tempDoc = await doc.duplicate("cf_layer_capture_temp");
+        } catch (e) {
+          log("Failed to duplicate document: " + e.message, "error");
+          return;
+        }
+
+        try {
+          // Hide all layers in temp doc except the active one
+          // Find the layer in the temp doc by name
+          var tempLayer = null;
+          try {
+            tempLayer = tempDoc.activeLayer;
+            // If names match, try to find by name
+            if (tempLayer && String(tempLayer.name || "") === layerName) {
+              // Good, this is our layer
+            } else {
+              // Try to find by name
+              var tl = tempDoc.layers;
+              if (tl && typeof tl.length === "number") {
+                for (var tli = 0; tli < tl.length; tli++) {
+                  if (String(tl[tli].name || "") === layerName) {
+                    tempLayer = tl[tli];
+                    break;
+                  }
+                }
+              }
+            }
+          } catch (_) {}
+
+          // Hide all other layers so we only capture this one
+          try {
+            var tempLayers = tempDoc.layers;
+            if (tempLayers && typeof tempLayers.length === "number") {
+              for (var tli = 0; tli < tempLayers.length; tli++) {
+                if (tempLayers[tli] !== tempLayer) {
+                  try { tempLayers[tli].visible = false; } catch (_) {}
+                }
+              }
+            }
+          } catch (_) {}
+
+          // Flatten visible layers to a single layer
+          try {
+            await tempDoc.flatten();
+          } catch (_) {}
+
+          // Determine crop bounds: use layer bounds or selection intersection
+          var boundsToCrop = { left: parsedBounds.left, top: parsedBounds.top, right: parsedBounds.right, bottom: parsedBounds.bottom };
+
+          // If there's a selection, intersect with layer bounds
+          var rawSelection = parseRawBounds(originalSelectionBounds);
+          if (rawSelection) {
+            var selBounds = buildCropBounds(rawSelection, doc);
+            boundsToCrop = {
+              left: Math.max(boundsToCrop.left, selBounds.left),
+              top: Math.max(boundsToCrop.top, selBounds.top),
+              right: Math.min(boundsToCrop.right, selBounds.right),
+              bottom: Math.min(boundsToCrop.bottom, selBounds.bottom)
+            };
+            if (boundsToCrop.left >= boundsToCrop.right || boundsToCrop.top >= boundsToCrop.bottom) {
+              log("Selection is outside layer bounds, using full layer.", "warn");
+              boundsToCrop = { left: parsedBounds.left, top: parsedBounds.top, right: parsedBounds.right, bottom: parsedBounds.bottom };
+            }
+          }
+
+          layerSelectionBounds = { left: boundsToCrop.left, top: boundsToCrop.top, right: boundsToCrop.right, bottom: boundsToCrop.bottom };
+
+          // Crop temp doc to the layer's bounds (still in original document coordinates)
+          await tempDoc.crop({
+            left: boundsToCrop.left,
+            top: boundsToCrop.top,
+            right: boundsToCrop.right,
+            bottom: boundsToCrop.bottom
+          });
+
+          // Apply max edge resize if configured
+          if (exportOptions.maxEdge) {
+            await resizeDocToLongEdge(tempDoc, exportOptions.maxEdge);
+          }
+
+          // Export using PNG (preserves transparency)
+          var layerExportOptions = {
+            format: "png",
+            quality: exportOptions.quality
+          };
+          capturedResult = await exportDocToArrayBuffer(tempDoc, layerExportOptions, "capture_layer");
+        } finally {
+          await closeDocNoSave(tempDoc);
+        }
+      } finally {
+        // Restore visibility in original document
+        for (var vi = 0; vi < visibilitySnapshot.length; vi++) {
+          try {
+            visibilitySnapshot[vi].layer.visible = visibilitySnapshot[vi].visible;
+          } catch (_) {}
+        }
+      }
+    }, { commandName: "Capture Layer" });
+
+    if (!capturedResult || !capturedResult.arrayBuffer) return null;
+
+    // Force PNG mime type since layer captures preserve transparency
+    capturedResult.mime = "image/png";
+
+    var sourceMeta = buildSourceMetaFromExport(capturedResult, {
+      bitDepth: normalizeBitDepth(doc.bitsPerChannel)
+    });
+
+    return {
+      arrayBuffer: capturedResult.arrayBuffer,
+      selectionBounds: layerSelectionBounds,
+      layerBounds: { left: parsedBounds.left, top: parsedBounds.top, right: parsedBounds.right, bottom: parsedBounds.bottom },
+      layerName: layerName,
+      captureContext: buildCaptureContext(doc),
+      sourceMeta: sourceMeta,
+      uploadMeta: Object.assign({}, sourceMeta),
+      captureMode: "layer"
+    };
+  } catch (error) {
+    log("Layer capture failed: " + error.message, "error");
+    return null;
+  }
+}
+
 async function compressCapturedSelection(options = {}) {
   const log = typeof options.log === "function" ? options.log : () => {};
   const captureContext = options.captureContext && typeof options.captureContext === "object" ? options.captureContext : null;
@@ -447,6 +637,7 @@ async function compressCapturedSelection(options = {}) {
 }
 
 module.exports = {
-  captureSelection,
-  compressCapturedSelection
+  captureSelection: captureSelection,
+  captureLayer: captureLayer,
+  compressCapturedSelection: compressCapturedSelection
 };

@@ -3,32 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RunningHub Photoshop 插件</title>
+  <title>ComfyUI Photoshop 插件</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!--
-    Phase 0 DOM Contract Freeze (2026-02-25)
-    Rule:
-    1) Keep controller-bound ids stable.
-    2) Keep modal hooks and critical tag types stable.
-    3) UI optimization can change visual style/layout only, not business behavior.
-    Core workspace ids:
-    btnRun, btnCancelJob, btnOpenAppPicker, btnRefreshWorkspaceApps, btnClearLog,
-    taskStatusSummary, appPickerMeta, dynamicInputContainer, imageInputContainer, logWindow,
-    appPickerModal, appPickerModalClose, appPickerSearchInput, appPickerStats, appPickerList,
-    templateModal, templateModalTitle, templateList, templateModalActions,
-    templateModalSelectionInfo, btnApplyTemplateSelection, templateModalClose,
-    accountSummary, accountBalanceValue, accountCoinsValue
-  -->
+  <!-- Phase 0 DOM Contract Freeze (adapted for ComfyUI) -->
   <div class="nav-tabs">
       <div class="nav-brand" title="Plugin Logo">
         <img class="nav-brand-logo" src="icons/icon.png" alt="logo" />
-        <span id="btnDonate" class="donate-text-link" role="button" tabindex="0">打赏</span>
       </div>
       <button id="tabWorkspace" class="nav-item active" type="button">
         <span class="nav-item-icon nav-item-icon-workspace" aria-hidden="true"></span>
-        <span class="nav-item-label">RH 工作台</span>
+        <span class="nav-item-label">工作台</span>
       </button>
       <button id="tabTools" class="nav-item" type="button">
         <span class="nav-item-icon nav-item-icon-tools" aria-hidden="true"></span>
@@ -47,7 +33,7 @@
         <span class="section-icon section-icon-tools" aria-hidden="true"></span>
         <div class="tools-title">工具箱</div>
       </div>
-      <div class="tools-subtitle">常用 PS 功能入口，后续会加入更多工具与可选参数。</div>
+      <div class="tools-subtitle">常用 PS 功能入口，辅助 ComfyUI 修图流程。</div>
     </div>
 
     <div class="tools-group">
@@ -94,7 +80,7 @@
           <div class="tool-card-header">
             <div class="tool-card-info">
               <div class="tool-card-title">高斯模糊</div>
-              <div class="tool-card-desc">打开 PS 高斯模糊对话框，作用于当前图层或选区。</div>
+              <div class="tool-card-desc">打开 PS 高斯模糊对话框。</div>
             </div>
             <div class="tool-card-actions">
               <button id="btnGaussianBlur" class="main-btn main-btn-secondary tool-action-btn" type="button">运行</button>
@@ -142,7 +128,7 @@
           <div class="tool-card-header">
             <div class="tool-card-info">
               <div class="tool-card-title">智能识别填充</div>
-              <div class="tool-card-desc">调用内容识别填充（Content-Aware），需先有选区。</div>
+              <div class="tool-card-desc">调用内容识别填充，需先有选区。</div>
             </div>
             <div class="tool-card-actions">
               <button id="btnContentAwareFill" class="main-btn main-btn-secondary tool-action-btn" type="button">运行</button>
@@ -162,16 +148,16 @@
         <div class="tool-card">
           <div class="tool-card-header">
             <div class="tool-card-info">
-              <div class="tool-card-title">&#36873;&#25321;&#24182;&#36974;&#20303;</div>
-              <div class="tool-card-desc">&#25171;&#24320; Photoshop &#21407;&#29983;&#8220;&#36873;&#25321;&#24182;&#36974;&#20303;&#8221;&#38754;&#26495;&#65292;&#38656;&#20808;&#26377;&#36873;&#21306;&#12290;</div>
+              <div class="tool-card-title">选择并遮住</div>
+              <div class="tool-card-desc">打开 Photoshop 原生"选择并遮住"面板，需先有选区。</div>
             </div>
             <div class="tool-card-actions">
-              <button id="btnSelectAndMask" class="main-btn main-btn-secondary tool-action-btn" type="button">&#36816;&#34892;</button>
+              <button id="btnSelectAndMask" class="main-btn main-btn-secondary tool-action-btn" type="button">运行</button>
             </div>
           </div>
           <div class="tool-card-options">
-            <span class="tool-chip">&#36873;&#25321; &gt; &#36873;&#25321;&#24182;&#36974;&#20303;</span>
-            <span class="tool-chip">&#20132;&#20114;&#38754;&#26495;</span>
+            <span class="tool-chip">选择 &gt; 选择并遮住</span>
+            <span class="tool-chip">交互面板</span>
           </div>
         </div>
 
@@ -196,29 +182,25 @@
       <div class="header-main">
         <div class="workspace-title-row">
           <span class="section-icon section-icon-workspace" aria-hidden="true"></span>
-          <h3>RunningHub AI 助手</h3>
+          <h3>ComfyUI AI 助手</h3>
         </div>
-        <div id="accountSummary" class="account-summary is-empty" title="请先设置 API Key">
+        <div id="serverStatus" class="account-summary is-empty" title="请先设置 ComfyUI 服务器地址">
           <span class="account-pill">
-            <span class="account-pill-label">余额</span>
-            <span id="accountBalanceValue" class="account-pill-value">--</span>
-          </span>
-          <span class="account-pill">
-            <span class="account-pill-label">RH币</span>
-            <span id="accountCoinsValue" class="account-pill-value">--</span>
+            <span class="account-pill-label">服务</span>
+            <span id="serverStatusValue" class="account-pill-value">--</span>
           </span>
         </div>
       </div>
-      <span class="version">v2.3.3</span>
+      <span class="version">v1.0.0</span>
     </header>
 
     <div class="workspace-flow">
     <div class="card app-select-card workspace-stage workspace-stage-app">
       <div class="card-title-row">
-        <div class="card-title">选择应用</div>
+        <div class="card-title">选择工作流</div>
         
         <div id="appPickerMeta" class="app-picker-meta">
-          <span class="placeholder-text">请先点击右侧切换应用</span>
+          <span class="placeholder-text">请先点击右侧切换工作流</span>
         </div>
 
         <div class="card-title-tools">
@@ -233,7 +215,7 @@
       <div id="dynamicInputContainer" class="dynamic-input-container">
         <div class="empty-state">
           <div class="empty-state-icon">📝</div>
-          <div>请先选择一个应用</div>
+          <div>请先选择一个工作流</div>
         </div>
       </div>
     </div>
@@ -251,7 +233,7 @@
         <button id="btnClearLog" class="tiny-btn tiny-btn-compact" type="button">清空</button>
       </div>
     </div>
-    <textarea id="logWindow" spellcheck="false">[系统] 插件已加载，等待操作...</textarea>
+    <textarea id="logWindow" spellcheck="false">[系统] ComfyUI 插件已加载，请先在设置中配置服务器地址。</textarea>
     <div class="log-hint">日志会自动滚动到最新；可手动框选复制。</div>
     </div>
     </div>
@@ -263,42 +245,48 @@
         <span class="section-icon section-icon-settings" aria-hidden="true"></span>
         <h3>系统设置</h3>
       </div>
-      <span class="version">v2.3.3</span>
+      <span class="version">v1.0.0</span>
     </header>
 
     <div class="settings-flow">
     <div class="setting-section setting-section-core">
-      <div class="setting-section-title">API Key</div>
+      <div class="setting-section-title">ComfyUI 连接</div>
       <div class="control-group">
-        <label for="apiKeyInput">RunningHub API Key</label>
+        <label for="serverUrlInput">服务器地址</label>
         <div class="inline-input">
-          <input id="apiKeyInput" type="password" placeholder="请输入 API Key" />
-          <button id="toggleApiKey" type="button" class="tiny-btn">显示</button>
+          <input id="serverUrlInput" type="text" placeholder="例如: http://127.0.0.1:8188" />
+        </div>
+      </div>
+      <div class="control-group">
+        <label for="serverStatusDisplay">服务器状态</label>
+        <div id="serverStatusDisplay" class="server-status-display">
+          <span id="serverStatusText" class="server-status-text">未检测</span>
+          <button id="btnCheckServer" type="button" class="tiny-btn">检测连接</button>
         </div>
       </div>
       <div class="inline-row">
-        <button id="btnSaveApiKey" class="main-btn main-btn-primary" type="button">保存设置</button>
+        <button id="btnSaveServerUrl" class="main-btn main-btn-primary" type="button">保存设置</button>
       </div>
-      <div class="setting-hint">API Key 仅保存在本地，不会上传到第三方。</div>
+      <div class="setting-hint">确保 ComfyUI 已启动，且网络可达该地址。</div>
     </div>
 
     <div class="setting-section setting-section-core">
-      <div class="setting-section-title">AI 应用管理</div>
+      <div class="setting-section-title">工作流管理</div>
       <div class="control-group">
-        <label for="appIdInput">应用 ID / URL</label>
+        <label for="workflowFileInput">导入工作流 JSON 文件</label>
         <div class="inline-row">
-          <input id="appIdInput" type="text" placeholder="例如: 123456 或 RunningHub 应用链接" />
-          <button id="btnParseApp" class="main-btn main-btn-secondary parse-btn" type="button">解析</button>
+          <input id="workflowFileInput" type="text" placeholder="粘贴工作流 JSON 或点击导入" />
+          <button id="btnParseWorkflow" class="main-btn main-btn-secondary parse-btn" type="button">解析</button>
         </div>
       </div>
       <div class="control-group">
-        <label for="appNameInput">应用名称</label>
-        <input id="appNameInput" type="text" placeholder="例如: SDXL 风格化" />
+        <label for="workflowNameInput">工作流名称</label>
+        <input id="workflowNameInput" type="text" placeholder="例如: SDXL 图生图" />
       </div>
 
       <div id="parseResultContainer"></div>
 
-      <div id="savedAppsList" class="saved-list"></div>
+      <div id="savedWorkflowsList" class="saved-list"></div>
     </div>
 
     <div class="setting-section setting-section-core">
@@ -311,7 +299,7 @@
         <label for="templateContentInput">模板内容</label>
         <textarea id="templateContentInput" rows="6" placeholder="输入模板文本"></textarea>
       </div>
-      <div id="templateLengthHint" class="setting-hint">提示：插件本地不会截断模板内容；建议单条提示词控制在 4000 字符内。</div>
+      <div id="templateLengthHint" class="setting-hint">建议单条提示词控制在 4000 字符内。</div>
       <div class="inline-row">
         <button id="btnSaveTemplate" type="button" class="main-btn main-btn-primary">保存模板</button>
         <button id="btnExportTemplatesJson" type="button" class="main-btn">导出 JSON</button>
@@ -335,9 +323,9 @@
           <input id="timeoutInput" type="number" min="10" max="600" value="180" />
         </div>
         <div class="control-group">
-          <label for="cloudConcurrentJobsInput">云端任务并发数（1-100）</label>
-          <input id="cloudConcurrentJobsInput" type="number" min="1" max="100" value="3" />
-          <div class="setting-hint">默认 3。仅当账号支持更高并发时再提高。</div>
+          <label for="cloudConcurrentJobsInput">并发任务数（1-5）</label>
+          <input id="cloudConcurrentJobsInput" type="number" min="1" max="5" value="2" />
+          <div class="setting-hint">ComfyUI 本地同时运行的任务数。默认 2。</div>
         </div>
         <div class="control-group">
           <label for="uploadRetryCountInput">上传自动重试次数（0-5）</label>
@@ -352,17 +340,10 @@
         <div class="control-group">
           <label for="uploadHardLimitBytesInput">上传硬上限（bytes）</label>
           <input id="uploadHardLimitBytesInput" type="number" min="1000000" max="100000000" value="10000000" />
-          <div class="setting-hint">blocked 判定阈值，必须大于或等于目标体积。</div>
+          <div class="setting-hint">blocked 判定阈值，建议 10000000。</div>
         </div>
         <div class="control-group">
-          <label for="uploadAutoCompressEnabledInput">自动压缩</label>
-          <select id="uploadAutoCompressEnabledInput" disabled>
-            <option value="true">始终开启</option>
-          </select>
-          <div class="setting-hint">运行链路固定自动压缩，设置页不再提供关闭入口。</div>
-        </div>
-        <div class="control-group">
-          <label for="uploadCompressFormatInput">自动压缩格式</label>
+          <label for="uploadCompressFormatInput">压缩格式</label>
           <select id="uploadCompressFormatInput">
             <option value="jpeg">JPEG</option>
           </select>
@@ -382,37 +363,26 @@
         </div>
         <div class="control-group">
           <label for="envDoctorOutput">诊断输出</label>
-          <textarea id="envDoctorOutput" rows="10" placeholder="点击“读取诊断摘要”查看环境诊断与解析调试信息"></textarea>
+          <textarea id="envDoctorOutput" rows="10" placeholder="点击"读取诊断摘要"查看环境诊断与解析调试信息"></textarea>
         </div>
       </div>
     </div>
     </div>
   </section>
 
-  <dialog id="donationDialog" class="donation-dialog">
-    <div class="donation-dialog-header">
-      <div class="donation-dialog-title">支持作者</div>
-      <sp-button id="donationDialogClose" variant="secondary" size="s" quiet>关闭</sp-button>
-    </div>
-    <div class="donation-dialog-body">
-      <div class="donation-shortcuts">
-        <button id="btnOpenRunningHubSite" type="button" class="main-btn main-btn-secondary donation-shortcut-btn">打开 RunningHub</button>
-        <button id="btnOpenTutorialSite" type="button" class="main-btn donation-shortcut-btn">打开教程网站</button>
+  <div id="workflowPickerModal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        选择工作流
+        <button id="workflowPickerModalClose" class="modal-close" type="button">&times;</button>
       </div>
-      <div class="donation-grid">
-        <div class="donation-card">
-          <img id="donationWxImage" src="icons/vx.png" alt="微信赞助二维码" width="136" height="136" loading="eager" />
-          <div class="donation-label">微信赞助</div>
-        </div>
-        <div class="donation-card">
-          <img id="donationZfbImage" src="icons/zfb.png" alt="支付宝赞助二维码" width="136" height="136" loading="eager" />
-          <div class="donation-label">支付宝赞助</div>
-        </div>
+      <div class="app-picker-search-row">
+        <input id="workflowPickerSearchInput" type="text" placeholder="搜索工作流名称..." />
+        <div id="workflowPickerStats" class="app-picker-stats">0 / 0</div>
       </div>
-      <div id="donationStatusHint" class="donation-status">正在加载二维码...</div>
-      <div class="donation-tip">感谢支持！可扫码赞助，若无法自动唤起请直接使用手机扫码。</div>
+      <div id="workflowPickerList" class="app-picker-modal-list"></div>
     </div>
-  </dialog>
+  </div>
 
   <div id="templateModal" class="modal-overlay">
     <div class="modal-content">
@@ -425,20 +395,6 @@
         <div id="templateModalSelectionInfo" class="template-modal-selection-info">已选择 0 / 5</div>
         <button id="btnApplyTemplateSelection" type="button" class="main-btn main-btn-primary">应用组合</button>
       </div>
-    </div>
-  </div>
-
-  <div id="appPickerModal" class="modal-overlay">
-    <div class="modal-content">
-      <div class="modal-header">
-        选择 AI 应用
-        <button id="appPickerModalClose" class="modal-close" type="button">&times;</button>
-      </div>
-      <div class="app-picker-search-row">
-        <input id="appPickerSearchInput" type="text" placeholder="搜索应用名称..." />
-        <div id="appPickerStats" class="app-picker-stats">0 / 0</div>
-      </div>
-      <div id="appPickerList" class="app-picker-modal-list"></div>
     </div>
   </div>
 

@@ -30,13 +30,13 @@ function createAppPickerController(options = {}) {
       : () => {};
 
   function getApps() {
-    if (!store || typeof store.getAiApps !== "function") return [];
-    const apps = store.getAiApps();
+    if (!store || typeof store.getWorkflows !== "function") return [];
+    const apps = store.getWorkflows();
     return (Array.isArray(apps) ? apps : []).filter((app) => app && typeof app === "object");
   }
 
   function renderList() {
-    if (!dom.appPickerList) return;
+    if (!dom.workflowPickerList) return;
 
     const viewModel = buildAppPickerViewModel({
       apps: getApps(),
@@ -44,10 +44,10 @@ function createAppPickerController(options = {}) {
       currentAppId: state.currentApp && state.currentApp.id
     });
 
-    if (dom.appPickerStats) {
+    if (dom.workflowPickerStats) {
       const nextStatsText = `${viewModel.visibleCount} / ${viewModel.totalCount}`;
-      if (dom.appPickerStats.textContent !== nextStatsText) {
-        dom.appPickerStats.textContent = nextStatsText;
+      if (dom.workflowPickerStats.textContent !== nextStatsText) {
+        dom.workflowPickerStats.textContent = nextStatsText;
       }
     }
 
@@ -55,25 +55,25 @@ function createAppPickerController(options = {}) {
       escapeHtml,
       encodeDataId
     });
-    if (dom.appPickerList.__pixelRunnerLastHtml !== nextHtml) {
-      dom.appPickerList.innerHTML = nextHtml;
-      dom.appPickerList.__pixelRunnerLastHtml = nextHtml;
+    if (dom.workflowPickerList.__pixelRunnerLastHtml !== nextHtml) {
+      dom.workflowPickerList.innerHTML = nextHtml;
+      dom.workflowPickerList.__pixelRunnerLastHtml = nextHtml;
     }
   }
 
   function close() {
-    if (dom.appPickerModal && dom.appPickerModal.classList) {
-      dom.appPickerModal.classList.remove("active");
+    if (dom.workflowPickerModal && dom.workflowPickerModal.classList) {
+      dom.workflowPickerModal.classList.remove("active");
     }
     refreshModalOpenState();
   }
 
   function open() {
     state.appPickerKeyword = "";
-    if (dom.appPickerSearchInput) dom.appPickerSearchInput.value = "";
+    if (dom.workflowPickerSearchInput) dom.workflowPickerSearchInput.value = "";
     renderList();
-    if (dom.appPickerModal && dom.appPickerModal.classList) {
-      dom.appPickerModal.classList.add("active");
+    if (dom.workflowPickerModal && dom.workflowPickerModal.classList) {
+      dom.workflowPickerModal.classList.add("active");
     }
     refreshModalOpenState();
   }
@@ -84,7 +84,7 @@ function createAppPickerController(options = {}) {
     try {
       const app = getApps().find((item) => String(item.id) === String(id));
       if (!app) {
-        if (!quiet) alertFn("应用不存在，请刷新后重试");
+        if (!quiet) alertFn("工作流不存在，请刷新后重试");
         return false;
       }
       renderDynamicInputs(app);
@@ -94,7 +94,7 @@ function createAppPickerController(options = {}) {
       console.error(error);
       if (!quiet) {
         const message = error && error.message ? error.message : String(error || "unknown error");
-        alertFn(`加载应用失败: ${message}`);
+        alertFn(`加载工作流失败: ${message}`);
       }
       return false;
     }
@@ -152,7 +152,7 @@ function createAppPickerController(options = {}) {
     }
 
     const item = target.closest(".app-picker-item[data-id]");
-    if (!item || !dom.appPickerList || typeof dom.appPickerList.contains !== "function" || !dom.appPickerList.contains(item)) {
+    if (!item || !dom.workflowPickerList || typeof dom.workflowPickerList.contains !== "function" || !dom.workflowPickerList.contains(item)) {
       return;
     }
 
@@ -162,13 +162,13 @@ function createAppPickerController(options = {}) {
   }
 
   function onSearchInput() {
-    const keywordValue = dom.appPickerSearchInput ? dom.appPickerSearchInput.value : "";
+    const keywordValue = dom.workflowPickerSearchInput ? dom.workflowPickerSearchInput.value : "";
     state.appPickerKeyword = String(keywordValue || "");
     renderList();
   }
 
   function onModalClick(event) {
-    if (event && event.target === dom.appPickerModal) close();
+    if (event && event.target === dom.workflowPickerModal) close();
   }
 
   return {

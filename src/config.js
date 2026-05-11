@@ -1,32 +1,30 @@
-const STORAGE_KEYS = {
-  API_KEY: "rh_api_key",
-  AI_APPS: "rh_ai_apps_v2",
-  LEGACY_AI_APPS: ["rh_ai_apps", "rh_ai_apps_v1", "ai_apps", "runninghub_ai_apps"],
-  PROMPT_TEMPLATES: "rh_prompt_templates",
-  SETTINGS: "rh_settings",
-  LEGACY_WORKFLOWS: "rh_workflows"
+var STORAGE_KEYS = {
+  SERVER_URL: "comfyui_server_url",
+  WORKFLOWS: "comfyui_workflows",
+  LEGACY_WORKFLOWS: ["comfyui_workflows_v1", "cf_workflows", "comfy_workflows"],
+  PROMPT_TEMPLATES: "comfyui_prompt_templates",
+  SETTINGS: "comfyui_settings",
+  LEGACY_TEMPLATES: "comfyui_old_templates"
 };
 
-const API = {
-  BASE_URL: "https://www.runninghub.cn",
+var DEFAULT_SERVER_URL = "http://127.0.0.1:8188";
+
+var COMFYUI_API = {
+  BASE_URL: DEFAULT_SERVER_URL,
   ENDPOINTS: {
-    PARSE_APP: "/api/webapp/apiCallDemo",
-    AI_APP_RUN: "/task/openapi/ai-app/run",
-    LEGACY_CREATE_TASK: "/task/openapi/create",
-    TASK_OUTPUTS: "/task/openapi/outputs",
-    CANCEL_TASK: "/task/openapi/cancel",
-    ACCOUNT_STATUS: "/uc/openapi/accountStatus",
-    UPLOAD_V2: "/openapi/v2/media/upload/binary",
-    UPLOAD_LEGACY: "/uc/openapi/upload"
-  },
-  PARSE_FALLBACKS: [
-    "/uc/openapi/app",
-    "/uc/openapi/community/app",
-    "/uc/openapi/workflow"
-  ]
+    PROMPT: "/prompt",
+    QUEUE: "/queue",
+    HISTORY: "/history",
+    UPLOAD_IMAGE: "/upload/image",
+    VIEW: "/view",
+    SYSTEM_STATS: "/system_stats",
+    INTERRUPT: "/interrupt",
+    OBJECT_INFO: "/object_info",
+    FREE: "/free"
+  }
 };
 
-const DEFAULT_SETTINGS = {
+var DEFAULT_SETTINGS = {
   pollInterval: 2,
   timeout: 180,
   uploadRetryCount: 2,
@@ -35,25 +33,31 @@ const DEFAULT_SETTINGS = {
   uploadAutoCompressEnabled: true,
   uploadCompressFormat: "jpeg",
   pasteStrategy: "normal",
-  cloudConcurrentJobs: 3
+  cloudConcurrentJobs: 2
 };
 
-const DEFAULT_PROMPT_TEMPLATES = [
+var DEFAULT_PROMPT_TEMPLATES = [
   {
     id: "high_quality",
-    title: "高质量二次元",
-    content: "masterpiece, best quality, anime style, detailed background, vibrant colors"
+    title: "高质量",
+    content: "masterpiece, best quality, detailed, vibrant"
   },
   {
     id: "realistic",
     title: "写实摄影",
-    content: "photorealistic, professional photography, sharp focus, 8k, detailed skin texture"
+    content: "photorealistic, professional photography, sharp focus, 8k"
+  },
+  {
+    id: "negative",
+    title: "负面提示词",
+    content: "nsfw, lowres, bad anatomy, bad hands, text, error, extra fingers, fewer digits, cropped, worst quality, low quality"
   }
 ];
 
 module.exports = {
-  STORAGE_KEYS,
-  API,
-  DEFAULT_SETTINGS,
-  DEFAULT_PROMPT_TEMPLATES
+  STORAGE_KEYS: STORAGE_KEYS,
+  COMFYUI_API: COMFYUI_API,
+  DEFAULT_SERVER_URL: DEFAULT_SERVER_URL,
+  DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+  DEFAULT_PROMPT_TEMPLATES: DEFAULT_PROMPT_TEMPLATES
 };

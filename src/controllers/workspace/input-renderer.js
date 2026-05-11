@@ -85,17 +85,20 @@ function createInputRenderer(deps = {}) {
   }
 
   function createInputField(input, idx) {
-    const key = String(input.key || `param_${idx}`);
-    const type = inputPolicy.resolveUiInputType(input || {});
-    const labelText = input.label || input.name || key;
-    const labelHint =
+    var key = String(input.key || ("param_" + idx));
+    var type = inputPolicy.resolveUiInputType(input || {});
+    var labelText = input.label || input.name || key;
+    var labelHint =
       input.labelConfidence !== undefined && input.labelConfidence < 0.5
-        ? `${labelText} (${input.fieldName || key})`
+        ? (labelText + " (" + (input.fieldName || key) + ")")
         : labelText;
-    const isUiRequired =
+    var isUiRequired =
       type === "image"
         ? Boolean(input && input.required && input.requiredExplicit === true)
         : Boolean(input && input.required);
+
+    // Track capture mode per image input
+    if (!state.captureModes) state.captureModes = {};
 
     if (type === "image") {
       const toMbText = (bytes) => `${(Math.max(0, Number(bytes) || 0) / (1024 * 1024)).toFixed(2)} MB`;
@@ -138,13 +141,68 @@ function createInputRenderer(deps = {}) {
 
       const wrapper = document.createElement("div");
       wrapper.className = "image-input-wrapper";
-      wrapper.innerHTML = `
-        <img class="image-preview" />
-        <div class="image-input-overlay-content">
-          <div class="image-input-icon">📷</div>
-          <div class="image-input-text">点击从 PS 选区捕获</div>
-        </div>
-      `;
+      wrapper.innerHTML =
+        '<img class="image-preview" />' +
+        '<div class="image-input-overlay-content">' +
+          '<div class="image-input-icon">📷</div>' +
+          '<div class="image-input-text">点击从 PS 选区捕获</div>' +
+        '</div>';
+
+      // --- Capture mode toggle ---
+      var modeToggle = document.createElement("div");
+      modeToggle.className = "capture-mode-toggle";
+      modeToggle.style.cssText = "display:flex; gap:4px; margin-bottom:4px; font-size:11px; align-items:center;";
+
+      var modeLabel = document.createElement("span");
+      modeLabel.textContent = "捕获模式:";
+      modeLabel.style.cssText = "color:#999; margin-right:2px;";
+
+      var btnCanvas = document.createElement("button");
+      btnCanvas.type = "button";
+      btnCanvas.textContent = "画布/选区";
+      btnCanvas.className = "capture-mode-btn capture-mode-btn-active";
+      btnCanvas.style.cssText = "padding:2px 8px; border:1px solid #555; border-radius:3px; background:#444; color:#fff; cursor:pointer; font-size:11px;";
+
+      var btnLayer = document.createElement("button");
+      btnLayer.type = "button";
+      btnLayer.textContent = "图层";
+      btnLayer.className = "capture-mode-btn";
+      btnLayer.style.cssText = "padding:2px 8px; border:1px solid #555; border-radius:3px; background:transparent; color:#aaa; cursor:pointer; font-size:11px;";
+
+      function setCaptureMode(mode) {
+        state.captureModes[key] = mode;
+        if (mode === "layer") {
+          btnLayer.style.cssText = "padding:2px 8px; border:1px solid #555; border-radius:3px; background:#444; color:#fff; cursor:pointer; font-size:11px;";
+          btnCanvas.style.cssText = "padding:2px 8px; border:1px solid #555; border-radius:3px; background:transparent; color:#aaa; cursor:pointer; font-size:11px;";
+          // Update text hint
+          var txt = wrapper.querySelector(".image-input-text");
+          if (txt) txt.textContent = "点击从当前图层捕获";
+        } else {
+          btnCanvas.style.cssText = "padding:2px 8px; border:1px solid #555; border-radius:3px; background:#444; color:#fff; cursor:pointer; font-size:11px;";
+          btnLayer.style.cssText = "padding:2px 8px; border:1px solid #555; border-radius:3px; background:transparent; color:#aaa; cursor:pointer; font-size:11px;";
+          var txt2 = wrapper.querySelector(".image-input-text");
+          if (txt2 && !txt2.textContent.includes("已捕获")) {
+            txt2.textContent = "点击从 PS 选区捕获";
+          }
+        }
+      }
+
+      btnCanvas.addEventListener("click", function (event) {
+        event.stopPropagation();
+        setCaptureMode("selection");
+      });
+      btnLayer.addEventListener("click", function (event) {
+        event.stopPropagation();
+        setCaptureMode("layer");
+      });
+
+      modeToggle.appendChild(modeLabel);
+      modeToggle.appendChild(btnCanvas);
+      modeToggle.appendChild(btnLayer);
+
+      // Insert mode toggle before the wrapper
+      var container2 = container;
+      container2.insertBefore(modeToggle, wrapper);
 
       const clearBtn = document.createElement("button");
       clearBtn.type = "button";
@@ -155,35 +213,48 @@ function createInputRenderer(deps = {}) {
       metaText.className = "image-input-meta";
       metaText.style.display = "none";
 
-      clearBtn.addEventListener("click", (event) => {
+      clearBtn.addEventListener("click", function (event) {
         event.stopPropagation();
-        const statusText = wrapper.querySelector(".image-input-text");
-        const previewImg = wrapper.querySelector(".image-preview");
-        clearImageInputByKey(key, { revokePreviewUrl });
+        var statusText = wrapper.querySelector(".image-input-text");
+        var previewImg = wrapper.querySelector(".image-preview");
+        clearImageInputByKey(key, { revokePreviewUrl: revokePreviewUrl });
         if (previewImg) {
           previewImg.src = "";
           previewImg.classList.remove("has-image");
         }
         wrapper.classList.remove("has-image");
         renderImageMeta(metaText, null);
-        if (statusText) statusText.textContent = "点击从 PS 选区捕获";
+        var currentMode = (state.captureModes && state.captureModes[key]) || "selection";
+        if (currentMode === "layer") {
+          if (statusText) statusText.textContent = "点击从当前图层捕获";
+        } else {
+          if (statusText) statusText.textContent = "点击从 PS 选区捕获";
+        }
       });
       wrapper.appendChild(clearBtn);
       wrapper.appendChild(metaText);
 
       wrapper.addEventListener("click", async () => {
-        const statusText = wrapper.querySelector(".image-input-text");
-        const previewImg = wrapper.querySelector(".image-preview");
+        var statusText = wrapper.querySelector(".image-input-text");
+        var previewImg = wrapper.querySelector(".image-preview");
         if (!statusText || !previewImg) return;
 
-        statusText.textContent = "正在捕获图像中...";
-        const result = await captureImageInput({
-          ps,
-          log,
+        // Determine capture mode from state
+        var currentMode = (state.captureModes && state.captureModes[key]) || "selection";
+        if (currentMode === "layer") {
+          statusText.textContent = "正在捕获图层中...";
+        } else {
+          statusText.textContent = "正在捕获图像中...";
+        }
+
+        var result = await captureImageInput({
+          ps: ps,
+          log: log,
           previousValue: typeof getInputValueByKey === "function" ? getInputValueByKey(key) : state.inputValues[key],
-          revokePreviewUrl,
-          createPreviewUrlFromBuffer,
-          getUploadSettings
+          revokePreviewUrl: revokePreviewUrl,
+          createPreviewUrlFromBuffer: createPreviewUrlFromBuffer,
+          getUploadSettings: getUploadSettings,
+          captureMode: currentMode
         });
         if (!result || !result.ok || !result.value) {
           if (result && result.reason === "error") {
@@ -199,10 +270,11 @@ function createInputRenderer(deps = {}) {
         wrapper.classList.add("has-image");
         renderImageMeta(metaText, result.value);
 
-        const bytes = result.value.uploadMeta && Number(result.value.uploadMeta.bytes);
+        var bytes = result.value.uploadMeta && Number(result.value.uploadMeta.bytes);
+        var modeLabel2 = currentMode === "layer" ? " (图层)" : "";
         statusText.textContent = Number.isFinite(bytes)
-          ? `已捕获 ${toMbText(bytes)} | 点击重新捕获`
-          : "已捕获，点击重新捕获";
+          ? "已捕获 " + toMbText(bytes) + modeLabel2 + " | 点击重新捕获"
+          : "已捕获" + modeLabel2 + "，点击重新捕获";
       });
 
       container.appendChild(labelEl);

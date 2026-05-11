@@ -140,7 +140,7 @@ function createRunWorkflowController(options = {}) {
     typeof options.resolveSourceImageBuffer === "function" ? options.resolveSourceImageBuffer : () => null;
   const resolvePlacementTarget =
     typeof options.resolvePlacementTarget === "function" ? options.resolvePlacementTarget : () => null;
-  const runninghub = options.runninghub || null;
+  const comfyui = options.comfyui || null;
   const ps = options.ps || null;
   const setJobStatus = typeof options.setJobStatus === "function" ? options.setJobStatus : () => {};
   const cloneBounds = typeof options.cloneBounds === "function" ? options.cloneBounds : (value) => value;
@@ -228,7 +228,7 @@ function createRunWorkflowController(options = {}) {
   function ensureJobServices() {
     if (!jobExecutor) {
       jobExecutor = createJobExecutor({
-        runninghub,
+        comfyui,
         ps,
         setJobStatus,
         createJobLogger: createJobScopedLogger,
@@ -414,7 +414,7 @@ function createRunWorkflowController(options = {}) {
       return;
     }
     if (!state.currentApp) {
-      alertFn("请先选择一个应用");
+      alertFn("请先选择一个工作流");
       return;
     }
 
@@ -527,10 +527,10 @@ function createRunWorkflowController(options = {}) {
         [jobStatus.REMOTE_RUNNING, jobStatus.DOWNLOADING, jobStatus.APPLYING, jobStatus.TIMEOUT_TRACKING].includes(job.status);
 
       if (shouldCancelRemotely) {
-        if (!runninghub || typeof runninghub.cancelTask !== "function") {
-          throw new Error("runninghub.cancelTask is unavailable");
+        if (!comfyui || typeof comfyui.cancelTask !== "function") {
+          throw new Error("comfyui.cancelTask is unavailable");
         }
-        await runninghub.cancelTask(apiKey, job.remoteTaskId, {
+        await comfyui.cancelTask(apiKey, job.remoteTaskId, {
           requestTimeoutMs: 30000
         });
       }

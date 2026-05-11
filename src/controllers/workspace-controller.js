@@ -55,7 +55,7 @@ const {
 
 let workspaceGateway = createWorkspaceGateway();
 let store = workspaceGateway.store;
-let runninghub = workspaceGateway.runninghub;
+let comfyui = workspaceGateway.comfyui;
 let ps = workspaceGateway.photoshop;
 
 const dom = {};
@@ -79,7 +79,7 @@ const state = {
   taskSummaryHintTimerId: null
 };
 const MAX_TEMPLATE_COMBINE_COUNT = 5;
-const RH_PROMPT_MAX_CHARS = 4000;
+const PROMPT_MAX_CHARS = 4000;
 const JOB_STATUS = {
   QUEUED: "QUEUED",
   SUBMITTING: "SUBMITTING",
@@ -152,7 +152,7 @@ function getWorkspaceSettingsController() {
       dom,
       byId,
       store,
-      runninghub,
+      comfyui,
       normalizeCloudConcurrentJobs,
       normalizeUploadRetryCount,
       syncWorkspaceApps,
@@ -206,7 +206,7 @@ function getTemplatePickerController() {
       buildTemplatePickerUiState,
       buildTemplatePickerListViewModel,
       maxTemplateCombineCount: MAX_TEMPLATE_COMBINE_COUNT,
-      promptMaxChars: RH_PROMPT_MAX_CHARS,
+      promptMaxChars: PROMPT_MAX_CHARS,
       refreshModalOpenState,
       alert: typeof alert === "function" ? alert : () => {}
     });
@@ -295,7 +295,7 @@ function getRunWorkflowController() {
       resolveTargetBounds,
       resolveSourceImageBuffer,
       resolvePlacementTarget,
-      runninghub,
+      comfyui,
       ps,
       setJobStatus,
       cloneBounds,
@@ -310,7 +310,7 @@ function getRunWorkflowController() {
       log,
       logPromptLengthsBeforeRun,
       onJobCompleted: () => {
-        updateAccountStatus();
+        checkServerStatus();
       },
       jobStatus: JOB_STATUS,
       getLocalMaxConcurrentJobs: resolveLocalMaxConcurrentJobs,
@@ -385,17 +385,17 @@ function updateCurrentAppMeta() {
   if (!metaEl) return;
 
   if (!state.currentApp) {
-    metaEl.innerHTML = `<span class="placeholder-text">请选择应用</span>`;
+    metaEl.innerHTML = `<span class=\"placeholder-text\">请选择工作流</span>`;
     metaEl.title = "";
     return;
   }
 
-  metaEl.innerHTML = escapeHtml(state.currentApp.name || "未命名应用");
+  metaEl.innerHTML = escapeHtml(state.currentApp.name || "未命名工作流");
   metaEl.title = String(state.currentApp.name || "");
 }
 
-function updateAccountStatus() {
-  return getWorkspaceSettingsController().updateAccountStatus();
+function checkServerStatus() {
+  return getWorkspaceSettingsController().checkServerStatus();
 }
 
 function renderDynamicInputs(appItem) {
@@ -564,8 +564,13 @@ function resolveWorkspaceGateway(options = {}) {
 function initWorkspaceController(options = {}) {
   workspaceGateway = resolveWorkspaceGateway(options);
   store = workspaceGateway.store;
-  runninghub = workspaceGateway.runninghub;
+  comfyui = workspaceGateway.comfyui;
   ps = workspaceGateway.photoshop;
+
+  // Inject store into comfyui for server URL resolution
+  if (comfyui && typeof comfyui.setStore === "function") {
+    comfyui.setStore(store);
+  }
 
   resetWorkspaceControllersBeforeInit();
 
@@ -576,7 +581,7 @@ function initWorkspaceController(options = {}) {
     getWorkspaceSettingsController,
     resetWorkspaceInputs: resetWorkspaceInputsForInit,
     getWorkspaceEventDelegates: createWorkspaceInitEventDelegates,
-    updateAccountStatus,
+    checkServerStatus,
     syncWorkspaceApps,
     updateRunButtonUI,
     updateTaskStatusSummary

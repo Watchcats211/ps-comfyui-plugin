@@ -16,11 +16,11 @@ function requireMethod(target, methodName, ownerName) {
 function loadSettingsSnapshotUsecase(options = {}) {
   const store = options.store;
   requireMethod(store, "getApiKey", "store");
-  requireMethod(store, "getSettings", "store");
+  requireMethod(store, "getServerUrl", "store");
 
-  const settings = store.getSettings();
+  // Retrieve current values
   return {
-    apiKey: String(store.getApiKey() || ""),
+    apiKey: String(store.getServerUrl() || ""),
     pollInterval: Number(settings && settings.pollInterval) || 2,
     timeout: Number(settings && settings.timeout) || 180,
     uploadRetryCount: normalizeUploadRetryCount(settings && settings.uploadRetryCount, 2),

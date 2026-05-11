@@ -1,10 +1,9 @@
 const manifest = require("../../manifest.json");
 const { API } = require("../config");
 const store = require("../services/store");
-const runninghub = require("../services/runninghub");
 const ps = require("../services/ps.js");
 
-const DIAGNOSTIC_STORAGE_KEY = "rh_env_diagnostic_latest";
+const DIAGNOSTIC_STORAGE_KEY = "comfyui_env_diagnostic_latest";
 const REQUIRED_PS_EXPORTS = [
   "captureSelection",
   "compressCapturedSelection",
@@ -74,13 +73,13 @@ function buildRequiredDomIds() {
     "btnRun",
     "btnOpenAppPicker",
     "btnRefreshWorkspaceApps",
-    "appPickerModal",
-    "appPickerList",
+    "workflowPickerModal",
+    "workflowPickerList",
     "apiKeyInput",
     "btnSaveApiKey",
     "appIdInput",
     "btnParseApp",
-    "savedAppsList",
+    "savedWorkflowsList",
     "templateTitleInput",
     "btnSaveTemplate",
     "savedTemplatesList"
@@ -167,13 +166,13 @@ function inspectHost() {
 }
 
 function inspectDataHealth() {
-  let apps = [];
+  let workflows = [];
   let templates = [];
 
   try {
-    apps = store.getAiApps();
+    workflows = store.getWorkflows();
   } catch (_) {
-    apps = [];
+    workflows = [];
   }
 
   try {
@@ -183,10 +182,10 @@ function inspectDataHealth() {
   }
 
   return {
-    apps: {
-      count: Array.isArray(apps) ? apps.length : 0,
-      duplicateIds: checkDuplicateIds(apps),
-      emptyIdCount: (Array.isArray(apps) ? apps : []).filter((x) => !String((x && x.id) || "").trim()).length
+    workflows: {
+      count: Array.isArray(workflows) ? workflows.length : 0,
+      duplicateIds: checkDuplicateIds(workflows),
+      emptyIdCount: (Array.isArray(workflows) ? workflows : []).filter((x) => !String((x && x.id) || "").trim()).length
     },
     templates: {
       count: Array.isArray(templates) ? templates.length : 0,
@@ -256,11 +255,11 @@ function buildRecommendations(report) {
   if (dom.missingCount > 0) {
     tips.push("Validate required DOM IDs at startup and fail fast when IDs are missing.");
   }
-  if (dataHealth.apps.emptyIdCount > 0) {
-    tips.push("Always persist AI apps with non-empty id fields; delete actions should rely on stable app.id.");
+  if (dataHealth.workflows.emptyIdCount > 0) {
+    tips.push("Always persist workflows with non-empty id fields; delete actions should rely on stable workflow.id.");
   }
-  if (dataHealth.apps.duplicateIds.length > 0) {
-    tips.push("Keep app.id unique in storage and mark duplicates in UI for debugging visibility.");
+  if (dataHealth.workflows.duplicateIds.length > 0) {
+    tips.push("Keep workflow.id unique in storage and mark duplicates in UI for debugging visibility.");
   }
   if (!report.modules.every((item) => item.ok)) {
     tips.push("Add module contract checks in CI to ensure required exports stay intact.");
@@ -296,8 +295,8 @@ function buildTextReport(report) {
   lines.push(`- supportsDataset: ${report.dom.supportsDataset}`);
   lines.push("");
   lines.push("Data Health");
-  lines.push(`- Apps: ${report.dataHealth.apps.count}, empty ids: ${report.dataHealth.apps.emptyIdCount}`);
-  lines.push(`- App duplicate IDs: ${safeJson(report.dataHealth.apps.duplicateIds, "[]")}`);
+  lines.push(`- Workflows: ${report.dataHealth.workflows.count}, empty ids: ${report.dataHealth.workflows.emptyIdCount}`);
+  lines.push(`- Workflow duplicate IDs: ${safeJson(report.dataHealth.workflows.duplicateIds, "[]")}`);
   lines.push(`- Templates: ${report.dataHealth.templates.count}, empty ids: ${report.dataHealth.templates.emptyIdCount}`);
   lines.push("");
   lines.push("Module Contracts");
@@ -377,7 +376,7 @@ function printConsoleSummary(report) {
   console.log(`[Diag] Stage: ${report.stage}`);
   console.log(`[Diag] Host: PS=${report.host.photoshopInfo.version || "unknown"}, UXP=${(report.host.uxpInfo.versions && report.host.uxpInfo.versions.uxp) || "unknown"}`);
   console.log(`[Diag] DOM missing IDs: ${report.dom.missingCount}`);
-  console.log(`[Diag] App count: ${report.dataHealth.apps.count}, empty app IDs: ${report.dataHealth.apps.emptyIdCount}`);
+  console.log(`[Diag] Workflow count: ${report.dataHealth.workflows.count}, empty workflow IDs: ${report.dataHealth.workflows.emptyIdCount}`);
   console.log(`[Diag] Network tests: ${report.network.tests.map((x) => (x.ok ? `ok:${x.status}` : "fail")).join(", ")}`);
   console.log("[Diag] Recommendations:");
   report.recommendations.forEach((tip, idx) => {
@@ -410,19 +409,12 @@ async function runPsEnvironmentDoctor(options = {}) {
         "saveApiKey",
         "getSettings",
         "saveSettings",
-        "getAiApps",
-        "addAiApp",
-        "deleteAiApp",
+        "getWorkflows",
+        "addWorkflow",
+        "deleteWorkflow",
         "getPromptTemplates",
         "addPromptTemplate",
         "deletePromptTemplate"
-      ]),
-      checkModuleExports("runninghub", runninghub, [
-        "fetchAppInfo",
-        "runAppTask",
-        "pollTaskOutput",
-        "downloadResultBinary",
-        "fetchAccountStatus"
       ]),
       checkModuleExports("ps", ps, [
         ...REQUIRED_PS_EXPORTS

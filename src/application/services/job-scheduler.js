@@ -18,7 +18,7 @@ function defaultToMessage(error) {
 }
 
 function createJobExecutor(options = {}) {
-  const runninghub = options.runninghub;
+  const comfyui = options.comfyui;
   const ps = options.ps;
   const setJobStatus = ensureFunction(options.setJobStatus, "setJobStatus");
   const createJobLogger = ensureFunction(options.createJobLogger, "createJobLogger");
@@ -30,23 +30,14 @@ function createJobExecutor(options = {}) {
   const timeoutRetryDelayMs = Math.max(0, Number(options.timeoutRetryDelayMs) || 0);
   const maxTimeoutRecoveries = Math.max(0, Number(options.maxTimeoutRecoveries) || 0);
 
-  if (!runninghub || typeof runninghub !== "object") {
-    throw new Error("createJobExecutor: runninghub is required");
+  if (!comfyui || typeof comfyui !== "object") {
+    throw new Error("createJobExecutor: comfyui is required");
   }
   if (!ps || typeof ps !== "object") {
     throw new Error("createJobExecutor: ps is required");
   }
-  if (typeof runninghub.runAppTask !== "function") {
-    throw new Error("createJobExecutor: runninghub.runAppTask is required");
-  }
-  if (typeof runninghub.pollTaskOutput !== "function") {
-    throw new Error("createJobExecutor: runninghub.pollTaskOutput is required");
-  }
-  if (typeof runninghub.downloadResultBinary !== "function") {
-    throw new Error("createJobExecutor: runninghub.downloadResultBinary is required");
-  }
-  if (typeof ps.placeImage !== "function") {
-    throw new Error("createJobExecutor: ps.placeImage is required");
+  if (typeof comfyui.runWorkflow !== "function") {
+    throw new Error("createJobExecutor: comfyui.runWorkflow is required");
   }
 
   let applyQueue = Promise.resolve();
@@ -84,17 +75,17 @@ function createJobExecutor(options = {}) {
     try {
       if (!job.remoteTaskId) {
         setJobStatus(job, jobStatus.SUBMITTING);
-        const taskId = await runninghub.runAppTask(job.apiKey, job.appItem, job.inputValues, runOptions);
+        const taskId = await comfyui.runWorkflow(job.apiKey, job.appItem, job.inputValues, runOptions);
         job.remoteTaskId = String(taskId || "");
         jobLog(`任务已提交: ${job.remoteTaskId}`, "success");
       }
 
       setJobStatus(job, jobStatus.REMOTE_RUNNING);
-      const resultUrl = await runninghub.pollTaskOutput(job.apiKey, job.remoteTaskId, job.pollSettings, runOptions);
+      const resultUrl = await comfyui.pollForCompletion(job.apiKey, job.remoteTaskId, job.pollSettings, runOptions);
       job.resultUrl = String(resultUrl || "");
 
       setJobStatus(job, jobStatus.DOWNLOADING);
-      const buffer = await runninghub.downloadResultBinary(job.resultUrl, runOptions);
+      const buffer = await comfyui.downloadResult(job.resultUrl, runOptions);
 
       setJobStatus(job, jobStatus.APPLYING);
       await enqueueApplyWork(job, buffer, signal);

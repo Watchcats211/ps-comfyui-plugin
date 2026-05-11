@@ -1,17 +1,18 @@
 <div align="center">
-  <img src="icons/icon.png" width="108" alt="PixelRunner Logo" />
-  <h1>PixelRunner</h1>
-  <p><strong>把 RunningHub 的 AI 工作流真正带进 Photoshop。</strong></p>
-  <p>从应用解析、参数填写、图像捕获、任务提交，到结果下载和回贴，尽量把整条链路留在 PS 面板里完成。</p>
+  <img src="icons/icon.png" width="108" alt="PS ComfyUI Plugin Logo" />
+  <h1>ps-comfyui-plugin</h1>
+  <p><strong>Photoshop UXP 插件 — 把 ComfyUI 工作流直接放进 Photoshop。</strong></p>
   <p>
-    <img src="https://img.shields.io/badge/version-2.3.3-0A7BFF" alt="version" />
+    <img src="https://img.shields.io/badge/version-1.0.0-0A7BFF" alt="version" />
     <img src="https://img.shields.io/badge/Photoshop-23%2B-31A8FF?logo=adobephotoshop&logoColor=white" alt="Photoshop" />
     <img src="https://img.shields.io/badge/UXP-Manifest%20v5-111111" alt="UXP" />
-    <img src="https://img.shields.io/badge/node:test-372%20specs-2EA043" alt="node:test" />
     <img src="https://img.shields.io/badge/license-Apache--2.0-3DA639" alt="license" />
   </p>
-  <p><strong>GitHub 项目名：</strong>PixelRunner　|　<strong>Photoshop 面板名：</strong>小T修图助手</p>
 </div>
+
+一个在 Adobe Photoshop 面板内直接调用 **本地 ComfyUI** 执行 AI 工作流的 UXP 插件。
+
+无需离开 Photoshop，即可完成"捕获图像 → 上传 ComfyUI → 运行工作流 → 下载结果 → 回贴"的完整链路。
 
 <p align="center">
   <img src="icons/flat-workspace.svg" width="22%" alt="Workspace" />
@@ -20,264 +21,160 @@
   <img src="icons/flat-upload.svg" width="22%" alt="Upload" />
 </p>
 
-## 项目简介
+## 项目来源
 
-PixelRunner 是一个面向 **Photoshop + RunningHub** 的 UXP 插件。
+本项目基于 [PixelRunner](https://github.com/XIAOTsune/PixelRunner) 进行改编，将原插件的 RunningHub 云端 API 后端替换为本地 ComfyUI 服务。
 
-它不是简单把几个按钮塞进面板，而是把一条真实可用的 AI 修图链路做成产品化工作流：
+核心改动：
+- **RunningHub → ComfyUI**：将所有 API 调用从 RunningHub 云端迁移至本地 ComfyUI
+- **工作流管理**：支持导入本地 ComfyUI 工作流 JSON，自动解析输入节点
+- **图层捕获**：支持捕获单个图层（保留透明通道）或画布/选区
 
-- 在插件内解析 RunningHub App ID / URL
-- 自动渲染参数表单，支持文本、数字、布尔、枚举和图片输入
-- 直接从 Photoshop 当前文档或选区捕获图像
-- 进行上传预检、自动压缩、上传回退与重试
-- 提交云端任务，后台排队、并发调度、状态轮询
-- 下载结果并回贴到目标文档
-- 在失败、超时、取消、接口差异等情况下尽量保留可诊断性
+## 功能
 
-如果你经常在 RunningHub 网页和 Photoshop 之间来回切，这个项目就是为了解决这件事。
+### 工作台（Workspace）
 
-## 这版 README 重点展示什么
+- 选择已导入的 ComfyUI 工作流
+- 动态渲染参数表单：提示词、step、seed、CFG、模型选择、图片输入等
+- **两种捕获模式**：
+  - **画布/选区**：捕获整个画布可见内容或选框区域
+  - **图层**：只捕获当前选中的单个图层（保留透明度，自动定位回贴）
+- 任务队列与并发调度
+- 运行日志与任务状态追踪
 
-相较于传统“功能清单式”介绍，这份 README 更强调当前版本真正已经具备的能力：
+### 设置（Settings）
 
-- 更完整的 Workspace 工作流
-- 更工程化的 Settings 能力
-- 更可用的日志、诊断、取消与超时跟踪
-- 更稳定的上传链路和任务调度
-- 更适合 GitHub 首页阅读的结构
+- **ComfyUI 连接配置**：填入自定义服务器地址（默认 `http://127.0.0.1:8188`），一键检测连接
+- **工作流管理**：导入 ComfyUI 工作流 JSON，自动解析所有输入节点并保存
+- **提示词模板**：保存常用提示词，支持多模板组合
+- **高级设置**：轮询间隔、超时时间、并发数、上传压缩参数等
 
-## 核心亮点
+### 工具箱（Tools）
 
-### 1. 真正在 Photoshop 内闭环
+保留高频 Photoshop 辅助操作入口，无需在 AI 工作流之外频繁切换工具：
 
-- 应用解析、参数填写、图像捕获、运行和回贴都在面板里完成
-- 不需要手工导出图片再回网页上传
-- 对高频重复任务更友好
+- 黑白观察层 / 中性灰图层
+- 高斯模糊 / 锐化 / 高反差保留
+- 内容识别填充
+- 选择并遮住
+- 盖印图层
 
-### 2. 不是“能跑一次”，而是“尽量稳定地跑”
+## 安装
 
-- AI App API 失败时可自动回退到 Legacy 提交链路
-- 上传前会做体积预检，并支持自动压缩、重试和端点回退
-- 任务超时后不会立刻判死，已创建的远端任务会继续进入 `TIMEOUT_TRACKING`
-- 支持本地取消和远端取消协同
+### 环境要求
 
-### 3. 更适合生产环境的面板体验
+- Adobe Photoshop **23.0 或更高版本**
+- 本地运行的 [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
+- UXP Developer Tool（用于加载插件）
 
-- 应用、模板、API Key、高级设置集中在一个配置中心
-- 工作区有运行日志、任务摘要、重复提交保护、并发调度
-- 工具箱保留常用 Photoshop 高频操作入口
+### 步骤
 
-### 4. 代码层面是工程化的，不是拼脚本
+1. **下载本仓库**：
+   ```bash
+   git clone https://github.com/Watchcats211/ps-comfyui-plugin.git
+   ```
 
-- UI / Application / Domain / Infrastructure / Services 分层明确
-- 有依赖边界检查脚本，约束 controller 不直接依赖 services
-- 有较完整的 Node 侧自动化测试覆盖核心策略和用例
+2. **使用 Adobe UXP Developer Tool 加载**：
+   - 打开 UXP Developer Tool
+   - 点击 "Add Plugin" → 选择本项目的 `manifest.json`
+   - 点击 "Actions" → "Load"
+   - Photoshop 中会出现 "ComfyUI 修图助手" 面板
 
-## 你现在能用它做什么
+3. **配置 ComfyUI 连接**：
+   - 在插件面板中进入 "设置" 标签页
+   - 填入 ComfyUI 服务器地址（默认 `http://127.0.0.1:8188`）
+   - 点击 "检测连接" 确认 ComfyUI 可达
 
-| 模块 | 当前能力 | 适合场景 |
-| --- | --- | --- |
-| Workspace | 选择应用、动态参数输入、捕获图像、运行任务、查看日志、取消任务、任务摘要 | 日常跑图、批量高频修图 |
-| Settings | API Key、应用解析与保存、模板管理、高级设置、环境诊断摘要 | 初始化配置、团队复用、排障 |
-| Tools | 黑白观察组、中性灰、盖印层、高斯模糊、锐化、高反差保留、内容识别填充、选择并遮住 | PS 内高频辅助操作 |
-| Diagnostics | 启动环境体检、解析调试摘要、本地诊断报告 | 解析失败、运行异常、环境问题定位 |
+4. **导入工作流**：
+   - 从 ComfyUI 导出工作流为 JSON（Save As → API Format）
+   - 或在设置页粘贴工作流 JSON
+   - 点击 "解析"，命名后保存
 
-## 典型工作流
+5. **开始使用**：
+   - 回到 "工作台"，选择已导入的工作流
+   - 填写参数（提示词、seed 等）
+   - 选择捕获模式（画布/选区 或 图层）
+   - 点击图片区域从 Photoshop 捕获图像
+   - 点击 "开始运行"
 
-```mermaid
-flowchart LR
-  A[输入 RunningHub App ID / URL] --> B[解析应用与参数结构]
-  B --> C[Workspace 动态渲染表单]
-  C --> D[从 Photoshop 捕获选区或画布]
-  D --> E[运行前校验 / 预检 / 上传]
-  E --> F[提交任务<br/>AI App API -> Legacy Fallback]
-  F --> G[轮询任务状态]
-  G --> H[下载结果]
-  H --> I[回贴到目标文档]
-```
+## 工作流示例
 
-## 功能设计概览
-
-### Workspace
-
-这是主工作台，也是当前版本变化最多、最值得展示的部分。
-
-- 应用选择器支持搜索、切换、刷新与空状态引导
-- 动态输入渲染支持 `image / text / number / boolean / select`
-- Prompt 类字段支持模板注入、长度提示、长文本保护
-- 图片输入支持从 Photoshop 当前上下文直接捕获
-- Run 按钮有提交保护与去重逻辑，避免重复点击
-- 后台任务支持排队、并发执行、取消、状态摘要刷新
-- 日志会记录关键阶段，方便定位失败点
-
-### Settings
-
-Settings 不只是“存一个 API Key”，而是整个插件的配置中心。
-
-- 保存并测试 RunningHub API Key
-- 通过 App ID 或 URL 解析 RunningHub 应用
-- 将解析结果保存到工作台复用
-- 管理提示词模板，支持 JSON 导入 / 导出
-- 配置轮询间隔、任务超时、上传重试、上传体积阈值、云端并发数
-- 读取最近环境诊断与解析调试摘要
-
-### Tools
-
-Tools 保留了高频修图辅助能力，目的是减少你在主业务流之外的重复操作。
-
-- 黑白观察组
-- 中性灰图层
-- 盖印可见层
-- 高斯模糊
-- Smart Sharpen
-- 高反差保留
-- Content-Aware Fill
-- Select and Mask
-
-### Diagnostics
-
-这是这类插件很容易被忽略，但对真实使用最重要的部分之一。
-
-- 启动阶段自动做环境检查
-- 解析失败时保留 parse debug 摘要
-- 报告可写入 `localStorage` 和 UXP Data Folder
-- 有助于排查 API、结构变化、宿主环境和权限问题
-
-## 当前版本值得特别提的能力变化
-
-如果你是基于旧版 README 认识这个项目，这一版更值得关注下面这些方向：
-
-- Workspace 已经不只是“运行按钮”，而是完整任务面板
-- 任务队列、并发控制、取消和超时跟踪已经纳入主流程
-- 上传链路加入了预检、自动压缩、重试和回退策略
-- 模板和应用管理能力更完整，更适合长期使用
-- 环境诊断和 parse debug 能力更成熟，方便定位异常
-- UI 和交互体验做过一轮统一与性能优化，不再只是功能拼装
-
-## 稳定性与容错思路
-
-项目的核心思路不是假设外部环境永远稳定，而是默认它会抖动、超时、变化。
-
-| 机制 | 位置 | 作用 |
-| --- | --- | --- |
-| 多端点应用解析 | `src/services/runninghub-parser.js` | 主解析失败时尝试 fallback 结构与候选路径 |
-| 双通道任务提交 | `src/services/runninghub-runner/submit-decision-strategy.js` | 优先 AI App API，失败时自动尝试 Legacy |
-| 上传预检与回退 | `src/services/runninghub-runner/upload-strategy.js` | 上传前拦截超限图片，并执行重试 / 回退 / 降级 |
-| 请求超时与取消 | `src/services/runninghub-runner/request-strategy.js` | 统一超时与取消语义，避免请求拖死流程 |
-| 后台任务调度 | `src/application/services/job-scheduler.js` | 管理排队、并发、取消和状态推进 |
-| 超时跟踪恢复 | `src/application/services/job-scheduler.js` | 本地超时后继续跟踪已创建的远端任务 |
-| 智能回贴降级 | `src/services/ps/place.js` | 对齐失败或置信度不足时回退到更稳妥策略 |
-
-## 安装与快速开始
-
-### 运行环境
-
-- Adobe Photoshop `23+`
-- UXP Manifest `v5`
-- 可访问 RunningHub 对应网络域名
-- 有可用的 RunningHub API Key
-
-### 快速开始
-
-1. 使用 Adobe UXP Developer Tool 加载项目根目录下的 `manifest.json`
-2. 在 Photoshop 中打开面板 `小T修图助手`
-3. 进入 `Settings` 保存并测试 API Key
-4. 输入 RunningHub App ID 或 URL，完成解析并保存到工作台
-5. 回到 `Workspace` 选择应用、填写参数或捕获图像
-6. 点击运行，等待结果自动下载并回贴到文档
-
-### 必要权限
-
-当前 `manifest.json` 中声明了以下关键权限：
-
-- `localFileSystem: fullAccess`
-- `launchProcess`: `http` / `https` / `file`
-- `network`:
-  - `https://www.runninghub.cn`
-  - `https://runninghub.cn`
-  - `https://rh-images.xiaoyaoyou.com`
-
-## 开发
-
-### 常用命令
-
-```bash
-node --test
-node scripts/check-controller-service-deps.js
-node --check index.js src/controllers/workspace-controller.js src/services/ps.js
-```
-
-### 推荐阅读顺序
-
-如果你是第一次接手这个仓库，建议按这个顺序看：
-
-1. `index.html` 和 `style.css`，先了解面板结构与页面分区
-2. `src/controllers/`，理解 Workspace / Settings / Tools 的入口行为
-3. `src/application/`，看用例编排和任务调度
-4. `src/services/runninghub-runner/`，看解析、上传、提交、轮询等核心策略
-5. `src/services/ps/`，看 Photoshop 侧捕获和回贴
-
-### 当前验证情况
-
-- `node --test` 当前共跑出 `372` 个测试
-- 本地最新执行结果为 `371 passed / 1 failed`
-- 失败项是 `tests/modules/tools/tools-module.test.js`
-- 失败原因是缺少模块：`src/modules/tools`
-
-这意味着 README 描述基于当前主干代码能力整理，但仓库此刻并不是“零失败”测试状态。
+1. 在 Photoshop 中打开一张图片
+2. 选中要处理的图层（或者直接用选区框选区域）
+3. 插件面板中选择图生图工作流（需要工作流中有 LoadImage 节点）
+4. 填写提示词、设置参数
+5. 点击图片区域 → 插件自动从 PS 捕获图像 → 上传至 ComfyUI
+6. ComfyUI 执行完成后，结果自动下载并回贴到文档中
 
 ## 项目结构
 
 ```text
-.
-├── index.html / index.js / style.css
+├── index.html / index.js / style.css     # 插件入口
+├── manifest.json                          # UXP 清单
 ├── src/
-│   ├── application/        # 用例编排、任务调度、应用服务
-│   ├── controllers/        # Workspace / Settings / Tools 控制器
-│   ├── diagnostics/        # 环境体检与报告摘要
-│   ├── domain/             # 领域规则与策略约束
-│   ├── infrastructure/     # Gateway 适配层
-│   ├── services/           # RunningHub / Photoshop / Store 实现
-│   └── shared/             # 通用 DOM / schema / helper
-├── tests/                  # Node 自动化测试
-├── scripts/                # 规则检查脚本
-├── docs/                   # 交接、执行方案、知识库
-├── pages/                  # 本地帮助页 / 展示页
-└── icons/
+│   ├── application/                       # 用例编排、任务调度
+│   │   ├── services/                      #   run-button, job-scheduler, 等
+│   │   └── usecases/                      #   capture-image, submit-job, 等
+│   ├── controllers/                       # Workspace / Settings / Tools 控制器
+│   │   ├── workspace/                     #   工作台子控制器
+│   │   └── settings/                      #   设置页子控制器
+│   ├── services/                          # 核心业务逻辑
+│   │   ├── comfyui.js                     #   ComfyUI 主门面
+│   │   ├── comfyui-runner.js              #   工作流提交与图片上传
+│   │   ├── comfyui-parser.js              #   JSON 工作流解析
+│   │   ├── comfyui-polling.js             #   任务状态轮询
+│   │   ├── store.js                       #   本地数据持久化
+│   │   └── ps/                            #   Photoshop 交互层
+│   │       ├── capture.js                 #     画布/选区/图层捕获
+│   │       ├── place.js                   #     结果回贴与对齐
+│   │       └── tools.js                   #     PS 辅助工具
+│   ├── infrastructure/gateways/           # 依赖注入适配
+│   ├── domain/policies/                   # 领域规则策略
+│   └── diagnostics/                       # 环境诊断
+└── icons/                                 # 插件图标
 ```
-
-## 文档入口
-
-- [新手问题知识库](docs/PixelRunner-%E6%96%B0%E6%89%8B%E9%97%AE%E9%A2%98%E7%9F%A5%E8%AF%86%E5%BA%93.md)
-- [UI 与性能优化执行方案](docs/ui-performance-execution-plan.md)
-- [工作流取消机制交接说明](docs/workflow-cancel-handoff.md)
-- [RunningHub 快速上手页](pages/runninghub-guide.html)
 
 ## FAQ
 
-### 这个项目名和面板名为什么不一样？
+### 这和 PixelRunner 有什么区别？
 
-- 仓库名 / README 名：`PixelRunner`
-- Photoshop 中显示的插件名：`小T修图助手`
-- Workspace 顶部文案：`RunningHub AI 助手`
+PixelRunner 是一个面向 RunningHub 云 API 的 Photoshop 插件。本项目将后端替换为 **本地 ComfyUI**，同时增加了**单图层捕获**功能。
 
-这是同一个插件的三个名字，不是三个不同项目。
+### 支持哪些 ComfyUI 节点类型？
 
-### 适合什么用户？
+插件能自动识别以下节点并渲染对应的输入控件：
 
-- 经常在 Photoshop 里做 AI 修图或图生图的人
-- 需要反复运行同类 RunningHub 应用的人
-- 希望把流程沉淀到面板，而不是靠网页手工操作的人
+| 节点类型 | 输入控件 |
+|---|---|
+| CLIPTextEncode | 文本输入（提示词） |
+| SDXL CLIPTextEncode | 双文本输入（G/CLIP） |
+| KSampler / KSamplerAdvanced | 数字输入（seed, steps, cfg, denoise） |
+| EmptyLatentImage | 数字输入（width, height, batch） |
+| CheckpointLoaderSimple / UNETLoader | 下拉选择（模型名） |
+| LoadImage | 图片捕获（从 PS 选区/图层） |
+| LoraLoader | 文本+数字（Lora名+强度） |
+| ControlNetLoader | 文本输入 |
 
-### 现在最核心的设计目标是什么？
+### 图层捕获模式怎么用？
 
-不是追求“功能越多越好”，而是让 RunningHub 到 Photoshop 的这一段链路更短、更稳、更容易排查。
+1. 在 Photoshop 图层面板中点击选中你要处理的图层
+2. 在插件图片输入区点击 "图层" 按钮
+3. 点击图片区域 → 插件会**仅捕获该图层的内容**（其他图层隐藏），以 PNG 格式保留透明通道
+4. 处理完成后结果自动回贴到**图层原始位置**
+
+### 插件报错 "Server unreachable"？
+
+- 确认 ComfyUI 已启动
+- 检查设置页的服务器地址是否正确
+- 在设置页点击 "检测连接" 测试可达性
+- 如果 ComfyUI 在其他机器上，确保防火墙允许访问 8188 端口
+
+## 兼容性
+
+- **Photoshop**：23.0+
+- **ComfyUI**：所有版本（使用标准 API）
+- **操作系统**：macOS / Windows（通过 WSL2 运行 ComfyUI）
 
 ## License
 
 Apache-2.0
-
-## Support
-
-- GitHub Issues
-- QQ: `1048855084`

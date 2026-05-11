@@ -18,8 +18,8 @@ function toSavedParsedAppData(app) {
 
 function listSavedAppsUsecase(options = {}) {
   const store = options.store;
-  requireStoreMethod(store, "getAiApps");
-  const list = store.getAiApps();
+  requireStoreMethod(store, "getWorkflows");
+  const list = store.getWorkflows();
   return Array.isArray(list) ? list.filter((item) => item && typeof item === "object") : [];
 }
 
@@ -33,9 +33,9 @@ function findSavedAppByIdUsecase(options = {}) {
 function saveParsedAppUsecase(options = {}) {
   const store = options.store;
   const parsedAppData = options.parsedAppData;
-  requireStoreMethod(store, "getAiApps");
-  requireStoreMethod(store, "updateAiApp");
-  requireStoreMethod(store, "addAiApp");
+  requireStoreMethod(store, "getWorkflows");
+  requireStoreMethod(store, "updateWorkflow");
+  requireStoreMethod(store, "addWorkflow");
 
   if (!parsedAppData || typeof parsedAppData !== "object") {
     throw new Error("saveParsedAppUsecase requires parsedAppData");
@@ -46,13 +46,13 @@ function saveParsedAppUsecase(options = {}) {
     throw new Error("saveParsedAppUsecase requires valid parsedAppData.appId");
   }
 
-  const existing = store.getAiApps().find((item) => normalizeAppId(item && item.appId) === normalizedTargetAppId);
+  const existing = store.getWorkflows().find((item) => normalizeAppId(item && item.appId) === normalizedTargetAppId);
   let targetAppRecordId = "";
   if (existing && existing.id) {
-    store.updateAiApp(existing.id, parsedAppData);
+    store.updateWorkflow(existing.id, parsedAppData);
     targetAppRecordId = String(existing.id);
   } else {
-    targetAppRecordId = String(store.addAiApp(parsedAppData) || "");
+    targetAppRecordId = String(store.addWorkflow(parsedAppData) || "");
   }
 
   return {
@@ -85,7 +85,7 @@ function loadEditableAppUsecase(options = {}) {
 
 function deleteAppUsecase(options = {}) {
   const store = options.store;
-  requireStoreMethod(store, "deleteAiApp");
+  requireStoreMethod(store, "deleteWorkflow");
   const id = String(options.id || "").trim();
   if (!id) {
     return {
@@ -94,7 +94,7 @@ function deleteAppUsecase(options = {}) {
     };
   }
   return {
-    deleted: !!store.deleteAiApp(id),
+    deleted: !!store.deleteWorkflow(id),
     id
   };
 }

@@ -9,11 +9,11 @@ const WORKSPACE_DOM_IDS = [
   "dynamicInputContainer",
   "imageInputContainer",
   "logWindow",
-  "appPickerModal",
-  "appPickerModalClose",
-  "appPickerSearchInput",
-  "appPickerStats",
-  "appPickerList",
+  "workflowPickerModal",
+  "workflowPickerModalClose",
+  "workflowPickerSearchInput",
+  "workflowPickerStats",
+  "workflowPickerList",
   "templateModal",
   "templateModalTitle",
   "templateList",
@@ -21,9 +21,8 @@ const WORKSPACE_DOM_IDS = [
   "templateModalSelectionInfo",
   "btnApplyTemplateSelection",
   "templateModalClose",
-  "accountSummary",
-  "accountBalanceValue",
-  "accountCoinsValue"
+  "serverStatus",
+  "serverStatusValue"
 ];
 
 function createWorkspaceInitController(options = {}) {
@@ -52,10 +51,10 @@ function createWorkspaceInitController(options = {}) {
     rebindEvent(dom.btnRun, "click", handlers.onRun);
     rebindEvent(dom.btnCancelJob, "click", handlers.onCancelLatestJob);
     rebindEvent(dom.btnOpenAppPicker, "click", handlers.onOpenAppPickerModal);
-    rebindEvent(dom.appPickerModalClose, "click", handlers.onCloseAppPickerModal);
-    rebindEvent(dom.appPickerModal, "click", handlers.onAppPickerModalClick);
-    rebindEvent(dom.appPickerList, "click", handlers.onAppPickerListClick);
-    rebindEvent(dom.appPickerSearchInput, "input", handlers.onAppPickerSearchInput);
+    rebindEvent(dom.workflowPickerModalClose, "click", handlers.onCloseAppPickerModal);
+    rebindEvent(dom.workflowPickerModal, "click", handlers.onAppPickerModalClick);
+    rebindEvent(dom.workflowPickerList, "click", handlers.onAppPickerListClick);
+    rebindEvent(dom.workflowPickerSearchInput, "input", handlers.onAppPickerSearchInput);
     rebindEvent(dom.btnRefreshWorkspaceApps, "click", handlers.onRefreshWorkspaceClick);
     rebindEvent(dom.templateModalClose, "click", handlers.onCloseTemplatePicker);
     rebindEvent(dom.templateModal, "click", handlers.onTemplateModalClick);

@@ -9,9 +9,9 @@ function createSettingsParseController(options = {}) {
       : (value) => String(value || "").trim();
   const getSavedApiKeyUsecase =
     typeof options.getSavedApiKeyUsecase === "function" ? options.getSavedApiKeyUsecase : () => "";
-  const parseRunninghubAppUsecase =
-    typeof options.parseRunninghubAppUsecase === "function"
-      ? options.parseRunninghubAppUsecase
+  const parseWorkflowUsecase =
+    typeof options.parseWorkflowUsecase === "function"
+      ? options.parseWorkflowUsecase
       : async () => null;
   const saveParsedAppUsecase =
     typeof options.saveParsedAppUsecase === "function" ? options.saveParsedAppUsecase : () => ({});
@@ -54,11 +54,11 @@ function createSettingsParseController(options = {}) {
       : () => {};
   const messages = Object.assign(
     {
-      invalidAppId: "\u8bf7\u8f93\u5165\u6709\u6548\u7684\u5e94\u7528 ID \u6216 URL",
-      apiKeyMissing: "\u8bf7\u5148\u4fdd\u5b58 API Key",
-      parseBusyText: "\u89e3\u6790\u4e2d...",
-      parseActionText: "\u89e3\u6790",
-      saveAppSuccess: "\u5e94\u7528\u5df2\u4fdd\u5b58"
+      invalidAppId: "请粘贴工作流 JSON 或输入有效的工作流来源",
+      apiKeyMissing: "请先保存 API Key",
+      parseBusyText: "解析中...",
+      parseActionText: "解析",
+      saveAppSuccess: "工作流已保存"
     },
     options.messages && typeof options.messages === "object" ? options.messages : {}
   );
@@ -115,9 +115,9 @@ function createSettingsParseController(options = {}) {
     const apiKey = getSavedApiKeyUsecase({
       store
     });
-    const appId = normalizeAppId(dom.appIdInput ? dom.appIdInput.value : "");
+    const workflowSource = normalizeAppId(dom.appIdInput ? dom.appIdInput.value : "");
 
-    if (!appId) {
+    if (!workflowSource) {
       alertFn(messages.invalidAppId);
       return;
     }
@@ -131,10 +131,10 @@ function createSettingsParseController(options = {}) {
     }
 
     try {
-      if (dom.appIdInput) dom.appIdInput.value = appId;
-      state.parsedAppData = await parseRunninghubAppUsecase({
-        runninghub: store,
-        appId,
+      if (dom.appIdInput) dom.appIdInput.value = workflowSource;
+      state.parsedAppData = await parseWorkflowUsecase({
+        comfyui: store,
+        workflowSource,
         apiKey,
         preferredName: dom.appNameInput ? String(dom.appNameInput.value || "").trim() : "",
         log

@@ -14,7 +14,7 @@ function renderSavedAppsListHtml(viewModel = {}, helpers = {}) {
 
   if (viewModel && viewModel.empty) {
     return `<div class="empty-state" style="padding:8px; font-size:11px; color:#777;">${escapeHtml(
-      viewModel.emptyText || "暂无已保存应用"
+      viewModel.emptyText || "暂无已保存工作流"
     )}</div>`;
   }
 
@@ -30,7 +30,7 @@ function renderSavedAppsListHtml(viewModel = {}, helpers = {}) {
             <div class="saved-item saved-item-app" data-id="${encodedRawId}">
                 <div class="saved-item-body">
                     <div class="saved-item-title">${escapeHtml(item && item.name)}</div>
-                    <div class="saved-item-meta">应用ID: ${escapeHtml(item && item.appId)}${duplicateTag}</div>
+                    <div class="saved-item-meta">工作流ID: ${escapeHtml(item && item.appId)}${duplicateTag}</div>
                 </div>
                 <div class="saved-item-actions">
                     <button class="tiny-btn" type="button" data-action="edit-app" data-id="${encodedRawId}" ${

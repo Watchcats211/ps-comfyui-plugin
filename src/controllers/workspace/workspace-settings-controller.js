@@ -3,7 +3,7 @@ function createWorkspaceSettingsController(options = {}) {
   const dom = options.dom || {};
   const byId = typeof options.byId === "function" ? options.byId : () => null;
   const store = options.store || {};
-  const runninghub = options.runninghub || {};
+  const comfyui = options.comfyui || {};
   const normalizeCloudConcurrentJobs =
     typeof options.normalizeCloudConcurrentJobs === "function"
       ? options.normalizeCloudConcurrentJobs
@@ -32,9 +32,9 @@ function createWorkspaceSettingsController(options = {}) {
     return {};
   }
 
-  function getApiKey() {
-    if (store && typeof store.getApiKey === "function") {
-      return store.getApiKey();
+  function getServerUrl() {
+    if (store && typeof store.getServerUrl === "function") {
+      return store.getServerUrl();
     }
     return "";
   }
@@ -63,54 +63,52 @@ function createWorkspaceSettingsController(options = {}) {
     }
   }
 
-  async function updateAccountStatus() {
-    const apiKey = getApiKey();
-    const balanceEl = dom.accountBalanceValue || byId("accountBalanceValue");
-    const coinsEl = dom.accountCoinsValue || byId("accountCoinsValue");
-    const summaryEl = dom.accountSummary || byId("accountSummary");
-    if (!balanceEl || !coinsEl) return;
+  async function checkServerStatus() {
+    const serverUrl = getServerUrl();
+    const statusEl = dom.serverStatusValue || byId("serverStatusValue");
+    const summaryEl = dom.serverStatus || byId("serverStatus");
+    if (!statusEl) return;
 
-    if (!apiKey) {
+    if (!serverUrl) {
       if (summaryEl && summaryEl.classList && typeof summaryEl.classList.add === "function") {
         summaryEl.classList.add("is-empty");
       }
-      balanceEl.textContent = "--";
-      coinsEl.textContent = "--";
+      statusEl.textContent = "--";
       return;
     }
 
-    const fetchAccountStatus =
-      runninghub && typeof runninghub.fetchAccountStatus === "function"
-        ? runninghub.fetchAccountStatus.bind(runninghub)
+    const fetchStatus =
+      comfyui && typeof comfyui.fetchServerStatus === "function"
+        ? comfyui.fetchServerStatus.bind(comfyui)
         : async () => ({});
 
     try {
       if (summaryEl && summaryEl.classList && typeof summaryEl.classList.remove === "function") {
         summaryEl.classList.remove("is-empty");
       }
-      balanceEl.textContent = "...";
-      const status = await fetchAccountStatus(apiKey);
-      balanceEl.textContent = status.remainMoney || "0";
-      coinsEl.textContent = status.remainCoins || "0";
+      statusEl.textContent = "...";
+      const status = await fetchStatus();
+      statusEl.textContent = status.connected ? "已连接" : "未连接";
     } catch (error) {
-      consoleError("获取账户信息失败", error);
+      consoleError("获取服务器状态失败", error);
+      statusEl.textContent = "错误";
     }
   }
 
   function onRefreshWorkspaceClick() {
     syncWorkspaceApps({ forceRerender: true });
-    updateAccountStatus();
-    log("应用列表已刷新", "info");
+    checkServerStatus();
+    log("工作流列表已刷新", "info");
   }
 
   function onSettingsChanged() {
     syncPasteStrategySelect();
-    updateAccountStatus();
+    checkServerStatus();
   }
 
   return {
     syncPasteStrategySelect,
-    updateAccountStatus,
+    checkServerStatus,
     onRefreshWorkspaceClick,
     onSettingsChanged
   };

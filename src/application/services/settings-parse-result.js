@@ -31,7 +31,7 @@ function normalizeParseFailure(errorOrMessage) {
 function buildParseSuccessViewModel(data) {
   const source = data && typeof data === "object" ? data : {};
   return {
-    title: `解析成功: ${String(source.name || "未命名应用")}`,
+    title: `解析成功: ${String(source.name || "未命名工作流")}`,
     items: normalizeParseResultInputs(source.inputs),
     actionLabel: "保存到工作台"
   };

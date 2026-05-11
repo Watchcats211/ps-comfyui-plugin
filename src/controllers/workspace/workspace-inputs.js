@@ -37,7 +37,7 @@ function createWorkspaceInputs(deps) {
     }
     if (warnedPromptKeys.has(key)) return;
     warnedPromptKeys.add(key);
-    log(`Prompt length reached ${length} chars. Keep under 4000 to avoid RunningHub rejection.`, "warn");
+    log(`Prompt length reached ${length} chars. Keep under 4000 to avoid rejection.`, "warn");
   }
 
   function revokePreviewUrl(value) {
@@ -102,8 +102,10 @@ function createWorkspaceInputs(deps) {
 
   function renderDynamicInputs(appItem) {
     warnedPromptKeys.clear();
-    inputState.resetRuntimeValues({ revokePreviewUrl });
+    inputState.resetRuntimeValues({ revokePreviewUrl: revokePreviewUrl });
     state.currentApp = appItem || null;
+    // Reset capture modes when switching workflows
+    state.captureModes = {};
 
     const container = dom.dynamicInputContainer || byId("dynamicInputContainer");
     const imgContainer = dom.imageInputContainer || byId("imageInputContainer");
