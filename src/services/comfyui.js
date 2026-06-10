@@ -144,7 +144,7 @@ async function runAppTask(apiKey, appItem, inputValues, options) {
   var log = typeof options.log === "function" ? options.log : function () {};
 
   // Get server URL
-  var serverUrl = resolveServerUrl();
+  var serverUrl = resolveServerUrl({ serverUrl: null });
 
   // Extract workflow JSON and nodeMap from the stored app item
   var workflowJson = appItem.workflowJson;
@@ -195,7 +195,8 @@ async function runAppTask(apiKey, appItem, inputValues, options) {
       log: log,
       signal: options.signal,
       pollIntervalMs: options.pollIntervalMs,
-      timeoutMs: options.timeoutMs
+      timeoutMs: options.timeoutMs,
+      shouldCancel: options.shouldCancel
     }
   });
 
@@ -211,7 +212,7 @@ async function pollForCompletion(apiKey, taskId, settings, options) {
   if (options === undefined) options = {};
   var log = typeof options.log === "function" ? options.log : function () {};
 
-  var serverUrl = resolveServerUrl();
+  var serverUrl = resolveServerUrl({ serverUrl: null });
   var pollIntervalMs = (settings && settings.pollInterval ? Math.max(1, Number(settings.pollInterval)) : 2) * 1000;
   var timeoutMs = (settings && settings.timeout ? Math.max(10, Number(settings.timeout)) : 180) * 1000;
 

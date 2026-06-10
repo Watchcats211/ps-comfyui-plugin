@@ -408,11 +408,6 @@ function createRunWorkflowController(options = {}) {
   }
 
   async function handleRun() {
-    const apiKey = store && typeof store.getApiKey === "function" ? store.getApiKey() : "";
-    if (!apiKey) {
-      alertFn("请先在设置页配置 API Key");
-      return;
-    }
     if (!state.currentApp) {
       alertFn("请先选择一个工作流");
       return;
@@ -461,7 +456,6 @@ function createRunWorkflowController(options = {}) {
         now: ts,
         createdAt: now(),
         nextJobSeq: state.nextJobSeq,
-        apiKey,
         currentApp: state.currentApp,
         inputValues: state.inputValues,
         targetBounds,
@@ -520,18 +514,19 @@ function createRunWorkflowController(options = {}) {
     refreshRunControls();
 
     try {
-      const apiKey = String((job && job.apiKey) || (store && typeof store.getApiKey === "function" ? store.getApiKey() : ""));
+      const serverUrl = store && typeof store.getServerUrl === "function" ? store.getServerUrl() : null;
       const hasRemoteTask = Boolean(job && job.remoteTaskId);
       const shouldCancelRemotely =
         hasRemoteTask &&
         [jobStatus.REMOTE_RUNNING, jobStatus.DOWNLOADING, jobStatus.APPLYING, jobStatus.TIMEOUT_TRACKING].includes(job.status);
 
       if (shouldCancelRemotely) {
-        if (!comfyui || typeof comfyui.cancelTask !== "function") {
-          throw new Error("comfyui.cancelTask is unavailable");
+        if (!comfyui || typeof comfyui.cancelWorkflow !== "function") {
+          throw new Error("comfyui.cancelWorkflow is unavailable");
         }
-        await comfyui.cancelTask(apiKey, job.remoteTaskId, {
-          requestTimeoutMs: 30000
+        await comfyui.cancelWorkflow({
+          serverUrl: serverUrl,
+          options: {}
         });
       }
 
